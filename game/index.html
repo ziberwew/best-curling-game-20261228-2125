@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FROSTLINE — Aurora Curling Club</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%232b6cb0'/%3E%3Ccircle cx='32' cy='32' r='18' fill='%23f4f9fc'/%3E%3Ccircle cx='32' cy='32' r='10' fill='%23d53a4a'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%23f4f9fc'/%3E%3C/svg%3E">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #071120; color: #eaf6ff;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    min-height: 100vh; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 10px; padding: 12px;
+  }
+  #stage { position: relative; width: min(1280px, 100vw - 24px); }
+  canvas {
+    display: block; width: 100%; height: auto; aspect-ratio: 16 / 9;
+    border-radius: 14px; box-shadow: 0 18px 60px rgba(0,0,0,.55);
+    cursor: crosshair; touch-action: none; background: #0a1626;
+  }
+  .overlay {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 14px; text-align: center;
+    background: rgba(5, 17, 32, .68); border-radius: 14px; padding: 24px;
+    backdrop-filter: blur(2px);
+  }
+  .overlay h1 {
+    font-size: clamp(34px, 6vw, 68px); letter-spacing: .14em; font-weight: 900;
+    background: linear-gradient(90deg, #8fd8c0, #7fc4ff, #c9a7ff);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .overlay h2 { font-size: clamp(24px, 4vw, 42px); letter-spacing: .06em; }
+  .overlay p { max-width: 640px; line-height: 1.5; color: #c8e2f4; font-size: clamp(14px, 1.6vw, 18px); }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; align-items: center; }
+  button {
+    font: inherit; font-weight: 800; letter-spacing: .04em; cursor: pointer;
+    border: 2px solid rgba(140,200,240,.55); border-radius: 999px;
+    background: rgba(13, 45, 74, .92); color: #eaf6ff; padding: 12px 26px;
+    transition: transform .08s ease, background .15s ease;
+  }
+  button:hover { background: #17507e; transform: translateY(-1px); }
+  button.primary { background: #b91f35; border-color: #ff8b99; }
+  button.primary:hover { background: #d92c44; }
+  select {
+    font: inherit; font-weight: 700; border-radius: 999px; padding: 11px 16px;
+    background: rgba(13,45,74,.92); color: #eaf6ff; border: 2px solid rgba(140,200,240,.55);
+  }
+  .keys { font-size: 14px; color: #9fc6e4; line-height: 1.7; }
+  .keys b { color: #ffe9a8; }
+  #toolbar { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  #toolbar button { padding: 7px 16px; font-size: 13px; }
+  .score-table { border-collapse: collapse; margin: 12px auto 0; font-size: 16px; }
+  .score-table th, .score-table td { padding: 4px 18px; border-bottom: 1px solid rgba(140,200,240,.3); }
+  .score-table .total td { font-weight: 900; color: #ffe9a8; border-top: 2px solid rgba(140,200,240,.6); }
+  #banner { display: none; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="game" width="1280" height="720"></canvas>
+
+  <div class="overlay" id="menu">
+    <h1>FROSTLINE</h1>
+    <p>Aurora Curling Club. Eight stones a side, hammer in hand, ice that changes
+       every end. Draw to the button, guard your counters, peel theirs — and sweep
+       like you mean it.</p>
+    <div class="row">
+      <button class="primary" id="btn-match">▶ PLAY MATCH</button>
+      <label>Ends
+        <select id="ends-select">
+          <option value="2">2</option>
+          <option value="4" selected>4</option>
+          <option value="6">6</option>
+          <option value="8">8</option>
+        </select>
+      </label>
+      <button id="btn-challenge">★ AURORA CHALLENGES</button>
+    </div>
+    <p class="keys">
+      <b>Mouse</b> aim · <b>hold + release</b> charge &amp; throw · <b>Q/E</b> handle (curl)<br>
+      While sliding: <b>hold mouse / SPACE</b> sweep · <b>A/D</b> steer the sweep ·
+      <b>G</b> ghost line · <b>R</b> replay · <b>M</b> sound · <b>Esc</b> menu
+    </p>
+  </div>
+
+  <div class="overlay" id="banner">
+    <h2 id="banner-title"></h2>
+    <p id="banner-body"></p>
+    <div class="row">
+      <button class="primary" id="banner-next">NEXT</button>
+      <button id="banner-retry">REPLAY / RETRY</button>
+    </div>
+  </div>
+</div>
+
+<div id="toolbar">
+  <button id="btn-ghost">GHOST LINE (G)</button>
+  <button id="btn-replay">REPLAY SHOT (R)</button>
+  <button id="btn-sound">SOUND (M)</button>
+  <button id="btn-menu">MENU (Esc)</button>
+</div>
+
+<script src="src/config.js"></script>
+<script src="src/physics.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/ai.js"></script>
+<script src="src/render.js"></script>
+<script src="src/input.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
